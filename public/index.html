@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>dockersize</title>
+<style>
+  :root { color-scheme: dark; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  body { margin: 2rem auto; max-width: 760px; padding: 0 1rem; background: #0b0d10; color: #e6edf3; }
+  form { display: flex; gap: .5rem; }
+  input, button { font: inherit; padding: .55rem .75rem; border-radius: 6px; border: 1px solid #30363d; background: #161b22; color: inherit; }
+  input { flex: 1; }
+  button { cursor: pointer; }
+  #sizes { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: .5rem 1rem; color: #8b949e; }
+  #sizes:empty { display: none; }
+  pre { margin-top: .75rem; padding: 1rem; border-radius: 8px; background: #161b22; border: 1px solid #30363d; overflow: auto; }
+</style>
+<form id="f">
+  <input id="img" placeholder="alpine:latest" required autofocus>
+  <button>Check</button>
+</form>
+<div id="sizes"></div>
+<pre id="out"></pre>
+<script>
+  const f = document.getElementById("f"), img = document.getElementById("img"), sizes = document.getElementById("sizes"), out = document.getElementById("out");
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    sizes.textContent = "";
+    out.textContent = "Loading...";
+    try {
+      const res = await fetch("/api/fetch", { method: "POST", body: img.value.trim() });
+      const data = await res.json();
+      if (data.architectures) {
+        sizes.textContent = Object.entries(data.architectures)
+          .map(([arch, info]) => `${arch}: ${(info.totalCompressedBytes / 1e6).toFixed(2)} MB`)
+          .join("  |  ");
+      }
+      out.textContent = JSON.stringify(data, null, 2);
+    } catch (err) {
+      out.textContent = String(err);
+    }
+  };
+</script>
